@@ -19,20 +19,22 @@ def write_scrap(conn, report: dict, operator_name: str) -> int:
     arb = report.get("arbitration") or {}
     dlc = report.get("dlc") or {}
     seq = report.get("sequence") or {}
+    claimed = str(report.get("claimed_ecu_name") or "").strip()
     conn.execute("BEGIN")
     try:
         cur = conn.execute(
             """
             INSERT INTO scrap_bin (
-                channel, arbitration_id, extended, dlc, payload_hex, sequence,
+                channel, arbitration_id, extended, ecu_name, dlc, payload_hex, sequence,
                 reasons, summary, received_ms, wall_text, operator_name,
                 nom_bits, dat_bits, nominal_bitrate, data_bitrate
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 report.get("channel") or "",
                 int(arb.get("value") or 0),
                 1 if arb.get("extended") else 0,
+                claimed,
                 int(dlc.get("code") or 0) if dlc.get("code") is not None else 0,
                 report.get("payload_hex") or "",
                 int(seq.get("value") or 0) if seq.get("value") is not None else 0,
@@ -79,6 +81,7 @@ def _public_row(row) -> dict:
         "arbitration_id": int(row["arbitration_id"]),
         "arbitration_hex": f"{int(row['arbitration_id']):X}",
         "extended": bool(row["extended"]),
+        "ecu_name": row["ecu_name"] if "ecu_name" in row.keys() else "",
         "dlc": int(row["dlc"]),
         "payload_hex": row["payload_hex"],
         "sequence": int(row["sequence"]),

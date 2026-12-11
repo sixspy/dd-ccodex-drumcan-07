@@ -28,6 +28,7 @@ REASON_TEXT: dict[str, str] = {
     "ext_unreg": "扩展标识尚未在电控登记册",
     "std_unreg": "标准标识尚未在电控登记册",
     "dual_ecu": "同一仲裁标识被另一台电控认领",
+    "ecu_anonymous": "未自报电控归属，登记册无法核对谁在说话",
     "stuff_break": "填充位语义被破坏",
     "stuff_short": "原始位流不足以还原数据场",
     "crc_mismatch": "校核值与按位流算出的结果不符",

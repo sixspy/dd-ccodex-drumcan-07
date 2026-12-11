@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS scrap_bin (
     channel TEXT NOT NULL,
     arbitration_id INTEGER NOT NULL,
     extended INTEGER NOT NULL,
+    ecu_name TEXT NOT NULL DEFAULT '',
     dlc INTEGER NOT NULL,
     payload_hex TEXT NOT NULL,
     sequence INTEGER NOT NULL,
@@ -134,7 +135,17 @@ CREATE TABLE IF NOT EXISTS seq_cursor (
     last_sequence INTEGER NOT NULL,
     last_ms INTEGER NOT NULL
 );
+
+-- 甲路径兜底：同一通道同一总线序号在正式册里至多一页，双影在库层就插不进去。
+CREATE UNIQUE INDEX IF NOT EXISTS ux_log_folio_channel_seq ON log_folio (channel, sequence);
 """
+
+
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    """老库缺列时补上，新库已带列则跳过。"""
+    cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
 
 
 def connect() -> sqlite3.Connection:
@@ -142,6 +153,10 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA journal_mode=WAL")
+    # WAL 下 NORMAL 仍然崩溃安全、库不损，只是省掉每笔落库的强制刷盘；
+    # 高并发争用时墙钟尾延迟才能压进预算。册页册脊同事务的原子性不变。
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -149,6 +164,7 @@ def init_db() -> None:
     conn = connect()
     try:
         conn.executescript(SCHEMA)
+        _ensure_column(conn, "scrap_bin", "ecu_name", "ecu_name TEXT NOT NULL DEFAULT ''")
     finally:
         conn.close()
 

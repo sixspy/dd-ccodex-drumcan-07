@@ -30,6 +30,7 @@ window.DrumPages.FeedPage = {
       ecus: [],
       filters: [],
       ladder: [],
+      attribution: [],
       banner: "",
       bad: false,
       busy: false,
@@ -68,14 +69,24 @@ window.DrumPages.FeedPage = {
       const ecus = await window.DrumApi("/api/registry/ecus", {}, this.token);
       const filters = await window.DrumApi("/api/registry/filters", {}, this.token);
       const ladder = await window.DrumApi("/api/registry/dlc-ladder", {}, this.token);
+      const belong = await window.DrumApi("/api/registry/attribution", {}, this.token);
       this.channels = (channels.data && channels.data.channels) || [];
       this.ecus = (ecus.data && ecus.data.ecus) || [];
       this.filters = (filters.data && filters.data.filters) || [];
       this.ladder = (ladder.data && ladder.data.rows) || [];
+      this.attribution = (belong.data && belong.data.rows) || [];
       if (!this.channels.some((item) => item.name === this.form.channel) && this.channels[0]) {
         this.form.channel = this.channels[0].name;
       }
       void headers;
+    },
+    belongOf(ecu) {
+      return this.attribution.find(
+        (row) =>
+          row.channel === ecu.channel &&
+          Number(row.arbitration_id) === Number(ecu.arbitration_id) &&
+          Boolean(row.extended) === Boolean(ecu.extended)
+      );
     },
     body() {
       const form = this.form;
@@ -172,7 +183,11 @@ window.DrumPages.FeedPage = {
           <button class="line" type="button" @click="useEcu(ecu)">{{ ecu.ecu_name }}</button>
           <span class="mono">{{ ecu.arbitration_hex }}</span>
           <span class="tag" :class="{ off: ecu.node_class !== 'active' }">{{ ecu.node_label }}</span>
+          <span v-if="belongOf(ecu)" class="tag" :class="{ off: belongOf(ecu).state !== '独占在线' }">
+            {{ belongOf(ecu).state }}
+          </span>
         </article>
+        <p class="mono" style="padding:0 2px">同一标识只归登记上的那一台；别台来抢会被拒写进废帧匣。</p>
         <h2>过滤</h2>
         <article v-for="item in channelFilters" :key="item.id" class="ecu">
           <span>{{ item.label }}</span>

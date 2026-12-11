@@ -44,7 +44,7 @@ window.DrumPages.ScrapPage = {
       </div>
       <table>
         <thead>
-          <tr><th>时刻</th><th>通道</th><th>标识</th><th>序号</th><th>原因</th></tr>
+          <tr><th>时刻</th><th>通道</th><th>标识</th><th>序号</th><th>被拒电控</th><th>原因</th></tr>
         </thead>
         <tbody>
           <tr v-for="row in shown" :key="row.id" class="scrap-row" @click="open(row)">
@@ -52,13 +52,14 @@ window.DrumPages.ScrapPage = {
             <td>{{ row.channel }}</td>
             <td class="mono">{{ row.arbitration_hex }}</td>
             <td class="mono">{{ row.sequence }}</td>
+            <td>{{ row.ecu_name || "（匿名）" }}</td>
             <td>{{ row.summary }}</td>
           </tr>
         </tbody>
       </table>
       <p v-if="!shown.length">匣中没有匹配的废帧。</p>
       <article v-if="opened" class="card" style="margin-top:12px">
-        <h3>废帧 {{ opened.id }}</h3>
+        <h3>废帧 {{ opened.id }} · 被拒电控 {{ opened.ecu_name || "（匿名）" }}</h3>
         <p v-for="hint in opened.hints" :key="hint.code">{{ hint.text }}。{{ hint.hint }}</p>
       </article>
     </section>

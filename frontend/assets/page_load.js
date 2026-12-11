@@ -5,6 +5,7 @@ window.DrumPages.LoadPage = {
   data: function () {
     return {
       channels: [],
+      attribution: [],
       windowMs: 1000,
       armed: 0,
       message: "",
@@ -27,6 +28,8 @@ window.DrumPages.LoadPage = {
       }
       this.channels = result.data.channels || [];
       this.armed = result.data.armed_cuts || 0;
+      const belong = await window.DrumApi("/api/registry/attribution", {}, this.token);
+      this.attribution = (belong.data && belong.data.rows) || [];
       this.message = "";
     },
     width(item) {
@@ -35,6 +38,10 @@ window.DrumPages.LoadPage = {
     },
     mark(item) {
       return Math.max(0, Math.min(item.threshold_pct, 100)) + "%";
+    },
+    barWidth(row) {
+      const pct = Math.max(0, Math.min(row.share_pct, 100));
+      return pct + "%";
     },
   },
   template: `
@@ -59,6 +66,48 @@ window.DrumPages.LoadPage = {
           门槛 {{ item.threshold_pct }}%　标称采样 {{ item.sample_nominal }}　数据采样 {{ item.sample_data }}
           · 标称位 {{ item.nom_bits }}　数据位 {{ item.dat_bits }}
         </p>
+        <div class="exclusive">
+          <h3>独占负载栏</h3>
+          <p class="mono hint">一个标识只挂一台独占电控；被拒的挑战者只记拒写，不会亮独占。</p>
+          <div v-for="row in item.exclusive" :key="row.arbitration_id + '-' + row.extended" class="excl-row">
+            <span class="mono">{{ row.arbitration_hex }}</span>
+            <span class="tag" :class="{ off: !row.exclusive || !row.holder }">{{ row.exclusive && row.holder ? "独占" : "无独占" }}</span>
+            <span class="holder">{{ row.holder || "—" }}</span>
+            <span class="mono">{{ row.state }}</span>
+            <div class="track slim">
+              <div class="fill calm" :style="{ width: barWidth(row) }"></div>
+            </div>
+            <span class="mono">{{ row.share_pct }}%</span>
+            <span class="mono">拒写 {{ row.rejected }}</span>
+          </div>
+          <p v-if="!item.exclusive || !item.exclusive.length" class="mono hint">本通道还没有登记的标识。</p>
+        </div>
+      </article>
+
+      <article class="duct">
+        <header><strong>电控归属面</strong></header>
+        <p class="mono hint">归属以登记册为锚、正式册落笔为证；同一标识至多一台独占在线。</p>
+        <table>
+          <thead>
+            <tr><th>通道</th><th>标识</th><th>登记主</th><th>归属</th><th>状态</th><th>册页</th><th>被拒挑战者</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in attribution" :key="row.channel + '-' + row.arbitration_id + '-' + row.extended">
+              <td>{{ row.channel }}</td>
+              <td class="mono">{{ row.arbitration_hex }}</td>
+              <td>{{ row.owner }}</td>
+              <td>{{ row.holder || "—" }}</td>
+              <td><span class="tag" :class="{ off: row.state !== '独占在线' }">{{ row.state }}</span></td>
+              <td>{{ row.folio_pages }}</td>
+              <td>
+                <span v-for="ch in row.challengers" :key="ch.ecu_name" class="mono">
+                  {{ ch.ecu_name }}×{{ ch.count }}
+                </span>
+                <span v-if="!row.challengers.length" class="mono">无</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </article>
       <p v-if="message" class="banner bad">{{ message }}</p>
     </section>

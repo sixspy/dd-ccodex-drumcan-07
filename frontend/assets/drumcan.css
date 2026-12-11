@@ -377,6 +377,28 @@ th { color: var(--dim); font-weight: 600; }
 
 .lamp.alarm { color: var(--oxide); }
 
+.exclusive {
+  margin-top: 10px;
+  border-top: 1px dashed var(--graphite-3);
+  padding-top: 8px;
+}
+
+.exclusive h3 { margin: 0 0 6px; font-size: 14px; }
+
+.exclusive .hint { color: var(--dim); margin: 0 0 8px; }
+
+.excl-row {
+  display: grid;
+  grid-template-columns: 64px 56px 96px 64px 1fr 56px 64px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.track.slim { height: 12px; }
+
+.holder { font-weight: 600; }
+
 .toast {
   position: fixed;
   right: 16px;

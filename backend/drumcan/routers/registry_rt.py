@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 
 from drumcan.canfd.dlc import ladder
 from drumcan.routers.deps import open_operator
+from drumcan.services.attribution_svc import attribution_board
 from drumcan.services.registry_svc import list_channels, list_ecus, list_filters
 
 router = APIRouter(prefix="/api/registry", tags=["registry"])
@@ -24,6 +25,11 @@ def filters(channel: str | None = None, ctx=Depends(open_operator)):
 @router.get("/ecus")
 def ecus(channel: str | None = None, ctx=Depends(open_operator)):
     return {"ok": True, "ecus": list_ecus(ctx["conn"], channel)}
+
+
+@router.get("/attribution")
+def attribution(channel: str | None = None, ctx=Depends(open_operator)):
+    return attribution_board(ctx["conn"], channel or None)
 
 
 @router.get("/dlc-ladder")

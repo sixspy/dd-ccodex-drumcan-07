@@ -151,12 +151,15 @@ def judge(conn, body: dict) -> dict:
 
     ecu = find_ecu(conn, channel_name, arb_id, extended) if channel and arb_id is not None else None
     ecu_name = str(body.get("ecu_name") or "").strip()
+    claimed_ecu_name = ecu_name
     if channel and arb_id is not None and ecu is None:
         bag.add("ext_unreg" if extended else "std_unreg")
     if ecu is not None:
         if ecu_name and ecu_name != ecu["ecu_name"]:
             bag.add("dual_ecu")
         if not ecu_name:
+            # 甲路径：登记过的标识必须自报归属，匿名帧不再冒领登记主的名义。
+            bag.add("ecu_anonymous")
             ecu_name = ecu["ecu_name"]
         if esi is not None:
             bag.extend(esi_against_registry(esi, int(ecu["tec"]), int(ecu["rec"])))
@@ -262,7 +265,7 @@ def judge(conn, body: dict) -> dict:
         "arb_id": arb_id,
         "fd": fd,
         "remote": remote,
-        "ecu_name": ecu_name,
+        "ecu_name": claimed_ecu_name,
         "registry_name": ecu["ecu_name"] if ecu else "",
         "registered": ecu is not None,
         "filter_value": int(first_filter["id_value"]) if first_filter else None,
@@ -316,6 +319,7 @@ def judge(conn, body: dict) -> dict:
         "wire": wire,
         "filter_hits": [hit["label"] for hit in hits],
         "ecu_name": ecu_name,
+        "claimed_ecu_name": claimed_ecu_name,
         "sequence": {
             "value": sequence,
             "relation": relation,
